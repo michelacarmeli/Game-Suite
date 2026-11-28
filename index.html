@@ -45,5 +45,44 @@
                 authDomain: "game-suite-90de2.firebaseapp.com",
                 databaseURL: "https://game-suite-90de2-default-rtdb.europe-west1.firebasedatabase.app",
                 projectId: "game-suite-90de2",
-                storageBucket: "game-suite-90de2
-                    
+                storageBucket: "game-suite-90de2.firebasestorage.app",
+                messagingSenderId: "738175961503",
+                appId: "1:738175961503:web:484a1e3282df989ca2d5aa",
+                measurementId: "G-M2PWH5MDYY"
+            };
+
+            try {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(firebaseConfig);
+                }
+                log('LOG', 'App inizializzata');
+
+                const auth = firebase.auth();
+
+                auth.onAuthStateChanged(function (user) {
+                    if (user) {
+                        statusEl.textContent = 'Stato: Connesso (UID: ' + user.uid + ')';
+                        log('LOG', 'onAuthStateChanged -> UID: ' + user.uid);
+                    } else {
+                        statusEl.textContent = 'Stato: Nessun utente';
+                        log('LOG', 'onAuthStateChanged -> null');
+                    }
+                });
+
+                log('LOG', 'Chiamo signInAnonymously()...');
+                auth.signInAnonymously()
+                    .then(function (cred) {
+                        log('LOG', 'signInAnonymously OK: ' + cred.user.uid);
+                    })
+                    .catch(function (err) {
+                        statusEl.textContent = 'Stato: Errore Auth';
+                        log('ERR', 'signInAnonymously fallito: ' + (err.code || '') + ' - ' + (err.message || err));
+                    });
+            } catch (err) {
+                statusEl.textContent = 'Stato: Errore init';
+                log('ERR', 'Eccezione init: ' + (err.message || err));
+            }
+        })();
+    </script>
+</body>
+</html>
