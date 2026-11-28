@@ -16,10 +16,6 @@
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #6366f1;
-      --accent-hover: #4f46e5;
-      --ok: #22c55e;
-      --warn: #f59e0b;
-      --err: #ef4444;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
     body {
@@ -36,7 +32,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 14px 16px;
+      padding: 12px 16px;
       background: var(--card-2);
       border-bottom: 1px solid var(--border);
       flex-wrap: wrap;
@@ -47,11 +43,21 @@
       color: #818cf8;
       letter-spacing: 0.2px;
     }
-    .auth-bar {
+    .header-controls {
       display: flex;
       align-items: center;
       gap: 8px;
+      flex-wrap: wrap;
       font-size: 0.85rem;
+    }
+    .lang-select {
+      width: auto;
+      padding: 5px 8px;
+      font-size: 0.82rem;
+      border-radius: 8px;
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--border);
     }
     .status-pill {
       padding: 4px 10px;
@@ -281,6 +287,8 @@
       display: flex;
       justify-content: space-around;
       align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
       background: #1c1917;
       padding: 6px;
       border-radius: 6px;
@@ -337,7 +345,13 @@
 <body>
   <header>
     <div class="brand">Game Suite Online</div>
-    <div class="auth-bar">
+    <div class="header-controls">
+      <select id="langSelect" class="lang-select" aria-label="Language" onchange="setLanguage(this.value)">
+        <option value="it">🇮🇹 Italiano</option>
+        <option value="en">🇬🇧 English</option>
+        <option value="de">🇩🇪 Deutsch</option>
+        <option value="fr">🇫🇷 Français</option>
+      </select>
       <span id="connStatus" class="status-pill">Connessione...</span>
       <button id="googleBtn" class="small secondary hidden" onclick="loginGoogle()">Accedi Google</button>
     </div>
@@ -346,12 +360,12 @@
   <main>
     <!-- LOBBY -->
     <section id="lobbyView" class="panel">
-      <h2>Benvenuto! Scegli il gioco</h2>
+      <h2 id="lobbyTitle">Benvenuto! Scegli il gioco</h2>
 
-      <label for="nicknameInput">Il tuo Nickname</label>
+      <label id="nickLabel" for="nicknameInput">Il tuo Nickname</label>
       <input id="nicknameInput" type="text" maxlength="20" placeholder="Es. Giocatore1" />
 
-      <label for="gameSelect">Seleziona Gioco</label>
+      <label id="gameLabel" for="gameSelect">Seleziona Gioco</label>
       <select id="gameSelect" onchange="toggleDifficulty()">
         <option value="dama">Dama</option>
         <option value="backgammon">Backgammon</option>
@@ -359,7 +373,7 @@
       </select>
 
       <div id="difficultyWrap" class="hidden">
-        <label for="difficultySelect">Difficoltà Sudoku</label>
+        <label id="diffLabel" for="difficultySelect">Difficoltà Sudoku</label>
         <select id="difficultySelect">
           <option value="facile">Facile</option>
           <option value="medio" selected>Medio</option>
@@ -368,12 +382,12 @@
       </div>
 
       <div class="row" style="margin-top:16px;">
-        <button onclick="createRoom()">Crea Nuova Stanza</button>
+        <button id="createRoomBtn" onclick="createRoom()">Crea Nuova Stanza</button>
       </div>
 
       <div class="row">
         <input id="roomCodeInput" type="text" maxlength="6" placeholder="CODICE STANZA" style="text-transform:uppercase;text-align:center;font-family:monospace;" />
-        <button class="secondary" onclick="joinRoom()">Unisciti</button>
+        <button id="joinRoomBtn" class="secondary" onclick="joinRoom()">Unisciti</button>
       </div>
 
       <div id="lobbyMsg" class="toast"></div>
@@ -383,12 +397,12 @@
     <section id="roomView" class="panel hidden">
       <div class="room-header">
         <div>
-          <span style="color:var(--muted);font-size:0.85rem;">Stanza:</span>
+          <span id="roomLabelText" style="color:var(--muted);font-size:0.85rem;">Stanza:</span>
           <span id="displayRoomCode" class="room-code-badge">------</span>
         </div>
         <div style="display:flex;gap:6px;">
-          <button class="small secondary" onclick="copyRoomCode()">Copia Codice</button>
-          <button class="small secondary" onclick="leaveRoom()">Esci</button>
+          <button id="copyCodeBtn" class="small secondary" onclick="copyRoomCode()">Copia Codice</button>
+          <button id="leaveRoomBtn" class="small secondary" onclick="leaveRoom()">Esci</button>
         </div>
       </div>
 
@@ -429,7 +443,7 @@
           <button onclick="inputSudoku(7)">7</button>
           <button onclick="inputSudoku(8)">8</button>
           <button onclick="inputSudoku(9)">9</button>
-          <button class="secondary" onclick="inputSudoku(0)">Canc</button>
+          <button id="clearBtn" class="secondary" onclick="inputSudoku(0)">Canc</button>
         </div>
       </div>
 
@@ -438,6 +452,323 @@
   </main>
 
   <script>
+    const TRANSLATIONS = {
+      it: {
+        connecting: "Connessione...",
+        connectedGuest: "Connesso (Ospite)",
+        connectedGoogle: "Connesso ({name})",
+        authError: "Errore Auth",
+        connError: "Errore connessione: {msg}",
+        googleError: "Accesso Google non riuscito: {msg}",
+        googleBtn: "Accedi Google",
+        lobbyTitle: "Benvenuto! Scegli il gioco",
+        nickLabel: "Il tuo Nickname",
+        nickPlaceholder: "Es. Giocatore1",
+        gameLabel: "Seleziona Gioco",
+        gameDama: "Dama",
+        gameBackgammon: "Backgammon",
+        gameSudoku: "Sudoku",
+        diffLabel: "Difficoltà Sudoku",
+        diffEasy: "Facile",
+        diffMedium: "Medio",
+        diffHard: "Difficile",
+        createRoom: "Crea Nuova Stanza",
+        roomCodePlaceholder: "CODICE STANZA",
+        joinRoom: "Unisciti",
+        waitFirebase: "Attendi la connessione a Firebase...",
+        createError: "Errore creazione stanza: {msg}",
+        invalidCode: "Inserisci un codice stanza valido.",
+        roomNotFound: "Stanza non trovata.",
+        joinError: "Errore accesso stanza: {msg}",
+        roomLabel: "Stanza:",
+        copyCode: "Copia Codice",
+        copied: "Codice {code} copiato!",
+        leaveRoom: "Esci",
+        loadingMatch: "Caricamento partita...",
+        syncError: "Errore sincronizzazione: {msg}",
+        defaultPlayer: "Giocatore",
+        waitingPlayer: "In attesa...",
+        waitingOpponent: "In attesa avversario...",
+        gamePrefix: "Gioco",
+        youPrefix: "Tu",
+        roleP1: "Giocatore 1 (Bianco)",
+        roleP2: "Giocatore 2 (Rosso)",
+        roleSpec: "Ospite",
+        winMsg: "Partita terminata! Vince {player}",
+        bgWinMsg: "Vince {player}",
+        yourTurn: "È il tuo turno!",
+        turnOf: "Turno di {player}",
+        bgYourMoves: "Tocca a te! Mosse disponibili: {moves}",
+        bgYourRoll: "Tocca a te: lancia i dadi!",
+        dicePrefix: "Dadi",
+        rollDice: "Lancia Dadi",
+        passTurn: "Passa Turno",
+        barShort: "Bar",
+        outShort: "Uscite",
+        bearOffBtn: "Porta Fuori Pedina",
+        barMoveError: "Usa un dado valido per rientrare dal Bar.",
+        blockedPoint: "Punta bloccata dall'avversario.",
+        diceMismatch: "Distanza non corrispondente ai dadi disponibili.",
+        occupiedPoint: "Punta occupata da 2 o più pedine avversarie.",
+        selectHomeChecker: "Seleziona prima una pedina nella casa finale.",
+        noBearOffDie: "Nessun dado sufficiente per portare fuori questa pedina.",
+        onlyHomeBearOff: "Puoi portare fuori solo pedine dalla casa finale.",
+        clearBtn: "Canc",
+        sudokuCompleted: "Sudoku completato! Ottimo lavoro!",
+        sudokuCoop: "Sudoku Co-op ({diff})"
+      },
+      en: {
+        connecting: "Connecting...",
+        connectedGuest: "Connected (Guest)",
+        connectedGoogle: "Connected ({name})",
+        authError: "Auth Error",
+        connError: "Connection error: {msg}",
+        googleError: "Google sign-in failed: {msg}",
+        googleBtn: "Google Sign-In",
+        lobbyTitle: "Welcome! Choose a game",
+        nickLabel: "Your Nickname",
+        nickPlaceholder: "e.g. Player1",
+        gameLabel: "Select Game",
+        gameDama: "Checkers",
+        gameBackgammon: "Backgammon",
+        gameSudoku: "Sudoku",
+        diffLabel: "Sudoku Difficulty",
+        diffEasy: "Easy",
+        diffMedium: "Medium",
+        diffHard: "Hard",
+        createRoom: "Create New Room",
+        roomCodePlaceholder: "ROOM CODE",
+        joinRoom: "Join",
+        waitFirebase: "Wait for Firebase connection...",
+        createError: "Room creation error: {msg}",
+        invalidCode: "Enter a valid room code.",
+        roomNotFound: "Room not found.",
+        joinError: "Join room error: {msg}",
+        roomLabel: "Room:",
+        copyCode: "Copy Code",
+        copied: "Code {code} copied!",
+        leaveRoom: "Leave",
+        loadingMatch: "Loading match...",
+        syncError: "Sync error: {msg}",
+        defaultPlayer: "Player",
+        waitingPlayer: "Waiting...",
+        waitingOpponent: "Waiting for opponent...",
+        gamePrefix: "Game",
+        youPrefix: "You",
+        roleP1: "Player 1 (White)",
+        roleP2: "Player 2 (Red)",
+        roleSpec: "Guest",
+        winMsg: "Game over! {player} wins",
+        bgWinMsg: "{player} wins",
+        yourTurn: "Your turn!",
+        turnOf: "{player}'s turn",
+        bgYourMoves: "Your turn! Available moves: {moves}",
+        bgYourRoll: "Your turn: roll the dice!",
+        dicePrefix: "Dice",
+        rollDice: "Roll Dice",
+        passTurn: "Pass Turn",
+        barShort: "Bar",
+        outShort: "Off",
+        bearOffBtn: "Bear Off Checker",
+        barMoveError: "Use a valid die to enter from the Bar.",
+        blockedPoint: "Point blocked by opponent.",
+        diceMismatch: "Distance does not match available dice.",
+        occupiedPoint: "Point occupied by 2 or more opponent checkers.",
+        selectHomeChecker: "Select a checker in your home board first.",
+        noBearOffDie: "No die high enough to bear off this checker.",
+        onlyHomeBearOff: "You can only bear off checkers from the home board.",
+        clearBtn: "Clr",
+        sudokuCompleted: "Sudoku completed! Great job!",
+        sudokuCoop: "Sudoku Co-op ({diff})"
+      },
+      de: {
+        connecting: "Verbinde...",
+        connectedGuest: "Verbunden (Gast)",
+        connectedGoogle: "Verbunden ({name})",
+        authError: "Auth-Fehler",
+        connError: "Verbindungsfehler: {msg}",
+        googleError: "Google-Anmeldung fehlgeschlagen: {msg}",
+        googleBtn: "Google Login",
+        lobbyTitle: "Willkommen! Spiel wählen",
+        nickLabel: "Dein Spitzname",
+        nickPlaceholder: "z. B. Spieler1",
+        gameLabel: "Spiel auswählen",
+        gameDama: "Dame",
+        gameBackgammon: "Backgammon",
+        gameSudoku: "Sudoku",
+        diffLabel: "Sudoku-Schwierigkeit",
+        diffEasy: "Leicht",
+        diffMedium: "Mittel",
+        diffHard: "Schwer",
+        createRoom: "Neuen Raum erstellen",
+        roomCodePlaceholder: "RAUMCODE",
+        joinRoom: "Beitreten",
+        waitFirebase: "Auf Firebase-Verbindung warten...",
+        createError: "Fehler beim Erstellen des Raums: {msg}",
+        invalidCode: "Bitte einen gültigen Raumcode eingeben.",
+        roomNotFound: "Raum nicht gefunden.",
+        joinError: "Fehler beim Beitreten: {msg}",
+        roomLabel: "Raum:",
+        copyCode: "Code kopieren",
+        copied: "Code {code} kopiert!",
+        leaveRoom: "Verlassen",
+        loadingMatch: "Spiel wird geladen...",
+        syncError: "Synchronisierungsfehler: {msg}",
+        defaultPlayer: "Spieler",
+        waitingPlayer: "Wartet...",
+        waitingOpponent: "Wartet auf Gegner...",
+        gamePrefix: "Spiel",
+        youPrefix: "Du",
+        roleP1: "Spieler 1 (Weiß)",
+        roleP2: "Spieler 2 (Rot)",
+        roleSpec: "Gast",
+        winMsg: "Spiel beendet! {player} gewinnt",
+        bgWinMsg: "{player} gewinnt",
+        yourTurn: "Du bist dran!",
+        turnOf: "{player} ist am Zug",
+        bgYourMoves: "Du bist dran! Verfügbare Züge: {moves}",
+        bgYourRoll: "Du bist dran: Würfle!",
+        dicePrefix: "Würfel",
+        rollDice: "Würfeln",
+        passTurn: "Zug abgeben",
+        barShort: "Bar",
+        outShort: "Raus",
+        bearOffBtn: "Stein ausspielen",
+        barMoveError: "Nutze einen gültigen Würfel für den Einstieg von der Bar.",
+        blockedPoint: "Feld vom Gegner blockiert.",
+        diceMismatch: "Distanz passt nicht zu den verfügbaren Würfeln.",
+        occupiedPoint: "Feld mit 2 oder mehr Gegnersteinen belegt.",
+        selectHomeChecker: "Wähle zuerst einen Stein im Heimfeld aus.",
+        noBearOffDie: "Kein passender Würfel zum Ausspielen dieses Steins.",
+        onlyHomeBearOff: "Steine können nur aus dem Heimfeld ausgespielt werden.",
+        clearBtn: "Lösch",
+        sudokuCompleted: "Sudoku gelöst! Gut gemacht!",
+        sudokuCoop: "Sudoku Co-op ({diff})"
+      },
+      fr: {
+        connecting: "Connexion...",
+        connectedGuest: "Connecté (Invité)",
+        connectedGoogle: "Connecté ({name})",
+        authError: "Erreur Auth",
+        connError: "Erreur de connexion : {msg}",
+        googleError: "Échec de la connexion Google : {msg}",
+        googleBtn: "Connexion Google",
+        lobbyTitle: "Bienvenue ! Choisis un jeu",
+        nickLabel: "Ton Pseudo",
+        nickPlaceholder: "Ex. Joueur1",
+        gameLabel: "Choisir un jeu",
+        gameDama: "Dames",
+        gameBackgammon: "Backgammon",
+        gameSudoku: "Sudoku",
+        diffLabel: "Difficulté du Sudoku",
+        diffEasy: "Facile",
+        diffMedium: "Moyen",
+        diffHard: "Difficile",
+        createRoom: "Créer un Salon",
+        roomCodePlaceholder: "CODE SALON",
+        joinRoom: "Rejoindre",
+        waitFirebase: "Patiente pour la connexion Firebase...",
+        createError: "Erreur création salon : {msg}",
+        invalidCode: "Saisis un code de salon valide.",
+        roomNotFound: "Salon introuvable.",
+        joinError: "Erreur d'accès au salon : {msg}",
+        roomLabel: "Salon :",
+        copyCode: "Copier Code",
+        copied: "Code {code} copié !",
+        leaveRoom: "Quitter",
+        loadingMatch: "Chargement de la partie...",
+        syncError: "Erreur de synchronisation : {msg}",
+        defaultPlayer: "Joueur",
+        waitingPlayer: "En attente...",
+        waitingOpponent: "En attente d'un adversaire...",
+        gamePrefix: "Jeu",
+        youPrefix: "Toi",
+        roleP1: "Joueur 1 (Blanc)",
+        roleP2: "Joueur 2 (Rouge)",
+        roleSpec: "Invité",
+        winMsg: "Partie terminée ! {player} gagne",
+        bgWinMsg: "{player} gagne",
+        yourTurn: "C'est ton tour !",
+        turnOf: "Tour de {player}",
+        bgYourMoves: "À toi ! Coups disponibles : {moves}",
+        bgYourRoll: "À toi : lance les dés !",
+        dicePrefix: "Dés",
+        rollDice: "Lancer Dés",
+        passTurn: "Passer Tour",
+        barShort: "Barre",
+        outShort: "Sortis",
+        bearOffBtn: "Sortir un Pion",
+        barMoveError: "Utilise un dé valide pour entrer depuis la Barre.",
+        blockedPoint: "Case bloquée par l'adversaire.",
+        diceMismatch: "La distance ne correspond pas aux dés disponibles.",
+        occupiedPoint: "Case occupée par 2 pions adverses ou plus.",
+        selectHomeChecker: "Sélectionne d'abord un pion dans ta zone finale.",
+        noBearOffDie: "Aucun dé assez grand pour sortir ce pion.",
+        onlyHomeBearOff: "Tu ne peux sortir que des pions de ta zone finale.",
+        clearBtn: "Eff",
+        sudokuCompleted: "Sudoku terminé ! Beau travail !",
+        sudokuCoop: "Sudoku Co-op ({diff})"
+      }
+    };
+
+    let currentLang = localStorage.getItem("gameSuiteLang") || "it";
+    if (!TRANSLATIONS[currentLang]) currentLang = "it";
+
+    function t(key, vars = {}) {
+      const dict = TRANSLATIONS[currentLang] || TRANSLATIONS.it;
+      let str = dict[key] !== undefined ? dict[key] : (TRANSLATIONS.it[key] || key);
+      Object.keys(vars).forEach((k) => {
+        str = str.replace(new RegExp("\\{" + k + "\\}", "g"), vars[k]);
+      });
+      return str;
+    }
+
+    function setLanguage(lang) {
+      if (!TRANSLATIONS[lang]) return;
+      currentLang = lang;
+      localStorage.setItem("gameSuiteLang", lang);
+      document.documentElement.lang = lang;
+      document.getElementById("langSelect").value = lang;
+      applyTranslations();
+    }
+
+    function applyTranslations() {
+      document.getElementById("googleBtn").textContent = t("googleBtn");
+      document.getElementById("lobbyTitle").textContent = t("lobbyTitle");
+      document.getElementById("nickLabel").textContent = t("nickLabel");
+      document.getElementById("nicknameInput").placeholder = t("nickPlaceholder");
+      document.getElementById("gameLabel").textContent = t("gameLabel");
+
+      const gameSelect = document.getElementById("gameSelect");
+      gameSelect.options[0].textContent = t("gameDama");
+      gameSelect.options[1].textContent = t("gameBackgammon");
+      gameSelect.options[2].textContent = t("gameSudoku");
+
+      document.getElementById("diffLabel").textContent = t("diffLabel");
+      const diffSelect = document.getElementById("difficultySelect");
+      diffSelect.options[0].textContent = t("diffEasy");
+      diffSelect.options[1].textContent = t("diffMedium");
+      diffSelect.options[2].textContent = t("diffHard");
+
+      document.getElementById("createRoomBtn").textContent = t("createRoom");
+      document.getElementById("roomCodeInput").placeholder = t("roomCodePlaceholder");
+      document.getElementById("joinRoomBtn").textContent = t("joinRoom");
+
+      document.getElementById("roomLabelText").textContent = t("roomLabel");
+      document.getElementById("copyCodeBtn").textContent = t("copyCode");
+      document.getElementById("leaveRoomBtn").textContent = t("leaveRoom");
+      document.getElementById("rollBtn").textContent = t("rollDice");
+      document.getElementById("passBgBtn").textContent = t("passTurn");
+      document.getElementById("clearBtn").textContent = t("clearBtn");
+
+      updateAuthStatusUI();
+      if (currentRoomData) {
+        renderRoom();
+      } else {
+        document.getElementById("turnBanner").textContent = t("loadingMatch");
+      }
+    }
+
     const firebaseConfig = {
       apiKey: "AIzaSyD8-oItLBZAWfK_xXh4KTvhkTkj5kTTKJs",
       authDomain: "game-suite-90de2.firebaseapp.com",
@@ -454,6 +785,7 @@
     const db = firebase.database();
 
     let currentUser = null;
+    let authState = "connecting";
     let currentRoomId = null;
     let currentRoomRef = null;
     let currentRoomData = null;
@@ -465,24 +797,42 @@
     const connStatus = document.getElementById("connStatus");
     const googleBtn = document.getElementById("googleBtn");
 
+    function updateAuthStatusUI() {
+      if (authState === "connecting") {
+        connStatus.className = "status-pill";
+        connStatus.textContent = t("connecting");
+      } else if (authState === "guest") {
+        connStatus.className = "status-pill ok";
+        connStatus.textContent = t("connectedGuest");
+        googleBtn.classList.remove("hidden");
+      } else if (authState === "google") {
+        connStatus.className = "status-pill ok";
+        connStatus.textContent = t("connectedGoogle", { name: currentUser?.displayName || "Google" });
+        googleBtn.classList.add("hidden");
+      } else if (authState === "error") {
+        connStatus.className = "status-pill err";
+        connStatus.textContent = t("authError");
+      }
+    }
+
     auth.onAuthStateChanged((user) => {
       if (user) {
         currentUser = user;
-        connStatus.className = "status-pill ok";
         if (user.isAnonymous) {
-          connStatus.textContent = "Connesso (Ospite)";
-          googleBtn.classList.remove("hidden");
+          authState = "guest";
         } else {
-          connStatus.textContent = "Connesso (" + (user.displayName || "Google") + ")";
-          googleBtn.classList.add("hidden");
+          authState = "google";
           const nickEl = document.getElementById("nicknameInput");
           if (!nickEl.value && user.displayName) nickEl.value = user.displayName.slice(0, 20);
         }
+        updateAuthStatusUI();
       } else {
+        authState = "connecting";
+        updateAuthStatusUI();
         auth.signInAnonymously().catch((err) => {
-          connStatus.className = "status-pill err";
-          connStatus.textContent = "Errore Auth";
-          setLobbyMsg("Errore connessione: " + err.message);
+          authState = "error";
+          updateAuthStatusUI();
+          setLobbyMsg(t("connError", { msg: err.message }));
         });
       }
     });
@@ -490,7 +840,7 @@
     function loginGoogle() {
       const provider = new firebase.auth.GoogleAuthProvider();
       auth.signInWithPopup(provider).catch((err) => {
-        setLobbyMsg("Accesso Google non riuscito: " + err.message);
+        setLobbyMsg(t("googleError", { msg: err.message }));
       });
     }
 
@@ -509,7 +859,7 @@
 
     function getNickname() {
       const raw = document.getElementById("nicknameInput").value.trim();
-      return raw || "Giocatore_" + Math.floor(100 + Math.random() * 900);
+      return raw || t("defaultPlayer") + "_" + Math.floor(100 + Math.random() * 900);
     }
 
     function generateRoomCode() {
@@ -521,7 +871,6 @@
 
     function createInitialState(game, difficulty) {
       if (game === "dama") {
-        // 8x8: 0 vuoto, 1 pedina bianco, 2 dama bianco, -1 pedina rosso, -2 dama rosso
         const board = Array.from({ length: 8 }, () => Array(8).fill(0));
         for (let r = 0; r < 3; r++) {
           for (let c = 0; c < 8; c++) {
@@ -534,10 +883,9 @@
           }
         }
         return { board, turn: "p1", winner: null };
-      }
+    }
 
-      if (game === "backgammon") {
-        // 24 punte (0..23): positivo = p1 (Bianco, muove 0->23), negativo = p2 (Rosso, muove 23->0)
+          if (game === "backgammon") {
         const points = Array(24).fill(0);
         points[0] = 2;
         points[11] = 5;
@@ -560,7 +908,6 @@
         };
       }
 
-      // SUDOKU: schemi validi predefiniti con maschera difficoltà
       const presets = [
         [
           [5,3,4,6,7,8,9,1,2],
@@ -586,7 +933,6 @@
         ]
       ];
       const base = presets[Math.floor(Math.random() * presets.length)];
-      // Permutazione cifre 1..9 per varietà infinita mantenendo validità
       const digits = [1,2,3,4,5,6,7,8,9].sort(() => Math.random() - 0.5);
       const solution = base.map(row => row.map(v => digits[v - 1]));
 
@@ -598,7 +944,7 @@
     }
 
     async function createRoom() {
-      if (!currentUser) return setLobbyMsg("Attendi la connessione a Firebase...");
+      if (!currentUser) return setLobbyMsg(t("waitFirebase"));
       setLobbyMsg("");
       const game = document.getElementById("gameSelect").value;
       const difficulty = document.getElementById("difficultySelect").value;
@@ -618,47 +964,40 @@
         await db.ref("rooms/" + roomId).set(roomData);
         enterRoom(roomId);
       } catch (err) {
-        setLobbyMsg("Errore creazione stanza: " + err.message);
+        setLobbyMsg(t("createError", { msg: err.message }));
       }
     }
 
     async function joinRoom() {
-      if (!currentUser) return setLobbyMsg("Attendi la connessione a Firebase...");
+      if (!currentUser) return setLobbyMsg(t("waitFirebase"));
       setLobbyMsg("");
       const roomId = document.getElementById("roomCodeInput").value.trim().toUpperCase();
-      if (roomId.length < 4) return setLobbyMsg("Inserisci un codice stanza valido.");
+      if (roomId.length < 4) return setLobbyMsg(t("invalidCode"));
 
       const nickname = getNickname();
       const ref = db.ref("rooms/" + roomId);
 
       try {
         const snap = await ref.get();
-        if (!snap.exists()) return setLobbyMsg("Stanza non trovata.");
+        if (!snap.exists()) return setLobbyMsg(t("roomNotFound"));
         const data = snap.val();
         const p1 = data.players && data.players.p1;
         const p2 = data.players && data.players.p2;
 
-        if (p1 && p1.uid === currentUser.uid) {
-          enterRoom(roomId);
-          return;
-        }
-        if (p2 && p2.uid === currentUser.uid) {
+        if ((p1 && p1.uid === currentUser.uid) || (p2 && p2.uid === currentUser.uid)) {
           enterRoom(roomId);
           return;
         }
         if (!p2) {
           await ref.child("players/p2").set({ uid: currentUser.uid, name: nickname });
-          enterRoom(roomId);
-        } else {
-          // Consente modalità spettatore o co-op Sudoku
-          enterRoom(roomId);
         }
+        enterRoom(roomId);
       } catch (err) {
-        setLobbyMsg("Errore accesso stanza: " + err.message);
+        setLobbyMsg(t("joinError", { msg: err.message }));
       }
     }
 
-        function enterRoom(roomId) {
+    function enterRoom(roomId) {
       currentRoomId = roomId;
       document.getElementById("displayRoomCode").textContent = roomId;
       document.getElementById("lobbyView").classList.add("hidden");
@@ -672,7 +1011,7 @@
         currentRoomData = snap.val();
         renderRoom();
       }, (err) => {
-        setRoomMsg("Errore sincronizzazione: " + err.message);
+        setRoomMsg(t("syncError", { msg: err.message }));
       });
     }
 
@@ -691,7 +1030,7 @@
     function copyRoomCode() {
       if (!currentRoomId) return;
       navigator.clipboard?.writeText(currentRoomId);
-      setRoomMsg("Codice " + currentRoomId + " copiato!");
+      setRoomMsg(t("copied", { code: currentRoomId }));
       setTimeout(() => setRoomMsg(""), 2000);
     }
 
@@ -702,15 +1041,23 @@
       return "spectator";
     }
 
+    function getLocalizedGameName(game) {
+      if (game === "dama") return t("gameDama");
+      if (game === "backgammon") return t("gameBackgammon");
+      if (game === "sudoku") return t("gameSudoku");
+      return game.toUpperCase();
+    }
+
     function renderRoom() {
       const data = currentRoomData;
       const role = getMyRole();
-      const p1Name = data.players?.p1?.name || "In attesa...";
-      const p2Name = data.players?.p2?.name || "In attesa avversario...";
+      const p1Name = data.players?.p1?.name || t("waitingPlayer");
+      const p2Name = data.players?.p2?.name || t("waitingOpponent");
+      const roleText = role === "p1" ? t("roleP1") : role === "p2" ? t("roleP2") : t("roleSpec");
 
       document.getElementById("playersInfo").innerHTML =
-        `Gioco: <strong>${data.game.toUpperCase()}</strong> • Tu: <strong>${role === "p1" ? "Giocatore 1 (Bianco)" : role === "p2" ? "Giocatore 2 (Rosso)" : "Ospite"}</strong><br>` +
-        `G1: ${escapeHtml(p1Name)} | G2: ${escapeHtml(p2Name)}`;
+        `${t("gamePrefix")}: <strong>${escapeHtml(getLocalizedGameName(data.game))}</strong> • ${t("youPrefix")}: <strong>${escapeHtml(roleText)}</strong><br>` +
+        `P1: ${escapeHtml(p1Name)} | P2: ${escapeHtml(p2Name)}`;
 
       document.getElementById("damaArea").classList.toggle("hidden", data.game !== "dama");
       document.getElementById("backgammonArea").classList.toggle("hidden", data.game !== "backgammon");
@@ -725,7 +1072,7 @@
       return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
     }
 
-    /* ================= DAMA ================= */
+        /* ================= DAMA ================= */
     function getValidCheckersMoves(board, turn) {
       const moves = [];
       const captures = [];
@@ -766,11 +1113,11 @@
       const banner = document.getElementById("turnBanner");
 
       if (st.winner) {
-        banner.textContent = "Partita terminata! Vince " + (st.winner === "p1" ? "Giocatore 1 (Bianco)" : "Giocatore 2 (Rosso)");
+        banner.textContent = t("winMsg", { player: st.winner === "p1" ? t("roleP1") : t("roleP2") });
       } else {
         banner.textContent = st.turn === role
-          ? "È il tuo turno!"
-          : "Turno di " + (st.turn === "p1" ? "Giocatore 1 (Bianco)" : "Giocatore 2 (Rosso)");
+          ? t("yourTurn")
+          : t("turnOf", { player: st.turn === "p1" ? t("roleP1") : t("roleP2") });
       }
 
       const validMoves = (!st.winner && st.turn === role) ? getValidCheckersMoves(st.board, st.turn) : [];
@@ -845,9 +1192,9 @@
         selectedCheckers = [r, c];
         renderDama();
       }
-    }
+      }
 
-    /* ================= BACKGAMMON ================= */
+       /* ================= BACKGAMMON ================= */
     function renderBackgammon() {
       const st = currentRoomData.state;
       const role = getMyRole();
@@ -855,18 +1202,18 @@
       const movesLeft = st.movesLeft || [];
 
       if (st.winner) {
-        banner.textContent = "Vince " + (st.winner === "p1" ? "Giocatore 1 (Bianco)" : "Giocatore 2 (Rosso)");
+        banner.textContent = t("bgWinMsg", { player: st.winner === "p1" ? t("roleP1") : t("roleP2") });
       } else {
         banner.textContent = st.turn === role
-          ? (movesLeft.length ? "Tocca a te! Mosse disponibili: " + movesLeft.join(", ") : "Tocca a te: lancia i dadi!")
-          : "Turno di " + (st.turn === "p1" ? "Giocatore 1 (Bianco)" : "Giocatore 2 (Rosso)");
+          ? (movesLeft.length ? t("bgYourMoves", { moves: movesLeft.join(", ") }) : t("bgYourRoll"))
+          : t("turnOf", { player: st.turn === "p1" ? t("roleP1") : t("roleP2") });
       }
 
       const diceBox = document.getElementById("diceBox");
       if (movesLeft.length > 0) {
-        diceBox.innerHTML = "Dadi: " + movesLeft.map(d => `<span class="die">${d}</span>`).join("");
+        diceBox.innerHTML = t("dicePrefix") + ": " + movesLeft.map(d => `<span class="die">${d}</span>`).join("");
       } else {
-        diceBox.textContent = "Dadi: -";
+        diceBox.textContent = t("dicePrefix") + ": -";
       }
 
       document.getElementById("rollBtn").disabled = !(st.turn === role && movesLeft.length === 0 && !st.winner);
@@ -877,17 +1224,15 @@
       topEl.innerHTML = "";
       botEl.innerHTML = "";
 
-      // Top: punte 12..23
       for (let i = 12; i < 24; i++) topEl.appendChild(createBgPointEl(i, st.points[i]));
-      // Bottom: punte 11..0
       for (let i = 11; i >= 0; i--) botEl.appendChild(createBgPointEl(i, st.points[i]));
 
       const bar = st.bar || { p1: 0, p2: 0 };
       const off = st.off || { p1: 0, p2: 0 };
       document.getElementById("bgBar").innerHTML =
-        `<span>Bar G1: ${bar.p1} | Uscite G1: ${off.p1}/15</span>` +
-        `<button class="small secondary" onclick="bearOffBackgammon()">Porta Fuori Pedina</button>` +
-        `<span>Bar G2: ${bar.p2} | Uscite G2: ${off.p2}/15</span>`;
+        `<span>${t("barShort")} P1: ${bar.p1} | ${t("outShort")} P1: ${off.p1}/15</span>` +
+        `<button class="small secondary" onclick="bearOffBackgammon()">${t("bearOffBtn")}</button>` +
+        `<span>${t("barShort")} P2: ${bar.p2} | ${t("outShort")} P2: ${off.p2}/15</span>`;
     }
 
     function createBgPointEl(idx, count) {
@@ -949,14 +1294,13 @@
       const points = [...st.points];
       const bar = { p1: st.bar?.p1 || 0, p2: st.bar?.p2 || 0 };
 
-      // Se hai pedine sul bar devi prima rientrare
       if (bar[role] > 0) {
         const dist = role === "p1" ? idx + 1 : 24 - idx;
         const dieIdx = movesLeft.indexOf(dist);
-        if (dieIdx === -1) return setRoomMsg("Usa un dado valido per rientrare dal Bar.");
+        if (dieIdx === -1) return setRoomMsg(t("barMoveError"));
         const destVal = points[idx];
         if ((role === "p1" && destVal < -1) || (role === "p2" && destVal > 1)) {
-          return setRoomMsg("Punta bloccata dall'avversario.");
+          return setRoomMsg(t("blockedPoint"));
         }
         if (role === "p1" && destVal === -1) { points[idx] = 1; bar.p2 += 1; }
         else if (role === "p2" && destVal === 1) { points[idx] = -1; bar.p1 += 1; }
@@ -988,14 +1332,14 @@
       if (dieIdx === -1) {
         selectedBgPoint = null;
         renderBackgammon();
-        return setRoomMsg("Distanza non corrispondente ai dadi disponibili.");
+        return setRoomMsg(t("diceMismatch"));
       }
 
       const destVal = points[idx];
       if ((role === "p1" && destVal < -1) || (role === "p2" && destVal > 1)) {
         selectedBgPoint = null;
         renderBackgammon();
-        return setRoomMsg("Punta occupata da 2 o più pedine avversarie.");
+        return setRoomMsg(t("occupiedPoint"));
       }
 
       points[selectedBgPoint] += role === "p1" ? -1 : 1;
@@ -1014,18 +1358,18 @@
       const role = getMyRole();
       const movesLeft = [...(st.movesLeft || [])];
       if (st.winner || st.turn !== role || movesLeft.length === 0 || selectedBgPoint === null) {
-        return setRoomMsg("Seleziona prima una pedina nella casa finale.");
+        return setRoomMsg(t("selectHomeChecker"));
       }
 
       const points = [...st.points];
       const off = { p1: st.off?.p1 || 0, p2: st.off?.p2 || 0 };
       const needed = role === "p1" ? 24 - selectedBgPoint : selectedBgPoint + 1;
       const dieIdx = movesLeft.findIndex(d => d >= needed);
-      if (dieIdx === -1) return setRoomMsg("Nessun dado sufficiente per portare fuori questa pedina.");
+      if (dieIdx === -1) return setRoomMsg(t("noBearOffDie"));
 
       if ((role === "p1" && (selectedBgPoint < 18 || points[selectedBgPoint] <= 0)) ||
           (role === "p2" && (selectedBgPoint > 5 || points[selectedBgPoint] >= 0))) {
-        return setRoomMsg("Puoi portare fuori solo pedine dalla casa finale.");
+        return setRoomMsg(t("onlyHomeBearOff"));
       }
 
       points[selectedBgPoint] += role === "p1" ? -1 : 1;
@@ -1050,13 +1394,19 @@
       });
     }
 
-    /* ================= SUDOKU ================= */
+        /* ================= SUDOKU ================= */
+    function getLocalizedDiff(diff) {
+      if (diff === "facile") return t("diffEasy");
+      if (diff === "difficile") return t("diffHard");
+      return t("diffMedium");
+    }
+
     function renderSudoku() {
       const st = currentRoomData.state;
       const banner = document.getElementById("turnBanner");
       banner.textContent = st.completed
-        ? "Sudoku completato! Ottimo lavoro!"
-        : `Sudoku Co-op (${(st.difficulty || "medio").toUpperCase()})`;
+        ? t("sudokuCompleted")
+        : t("sudokuCoop", { diff: getLocalizedDiff(st.difficulty || "medio").toUpperCase() });
 
       const gridEl = document.getElementById("sudokuGrid");
       gridEl.innerHTML = "";
@@ -1113,6 +1463,9 @@
         completed
       });
     }
+
+    setLanguage(currentLang);
   </script>
 </body>
 </html>
+        
