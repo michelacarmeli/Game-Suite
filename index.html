@@ -77,9 +77,13 @@
       cursor: pointer;
       color: #fff;
       background: var(--accent);
-      transition: background 0.15s, transform 0.08s;
+      transition: background 0.15s, transform 0.08s, opacity 0.15s;
     }
-    button:active { transform: scale(0.98); }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    button:not(:disabled):active { transform: scale(0.98); }
     button.secondary {
       background: #334155;
       color: var(--text);
@@ -252,7 +256,7 @@
       background: #451a03;
       border: 1px solid #78350f;
       border-radius: 4px;
-      min-height: 82px;
+      min-height: 86px;
       padding: 3px 1px;
       display: flex;
       flex-direction: column;
@@ -261,9 +265,23 @@
       cursor: pointer;
       font-size: 0.65rem;
       color: #fcd34d;
+      position: relative;
     }
     .bg-point.alt { background: #7c2d12; }
     .bg-point.sel { outline: 2px solid #38bdf8; }
+    .bg-point.suggested {
+      outline: 2px solid #22c55e;
+      box-shadow: inset 0 0 0 2px rgba(34, 197, 94, 0.45);
+      background: #14532d;
+    }
+    .bg-hint-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #4ade80;
+      margin: auto;
+      box-shadow: 0 0 6px rgba(74, 222, 128, 0.9);
+    }
     .bg-stack {
       display: flex;
       flex-direction: column;
@@ -606,6 +624,7 @@
         waitFirebase: "Auf Firebase-Verbindung warten...",
         createError: "Fehler beim Erstellen des Raums: {msg}",
         invalidCode: "Bitte einen gültigen Raumcode eingeben.",
+        invalidCode: "Bitte einen gültigen Raumcode eingeben.",
         roomNotFound: "Raum nicht gefunden.",
         joinError: "Fehler beim Beitreten: {msg}",
         roomLabel: "Raum:",
@@ -886,6 +905,9 @@
     }
 
           if (game === "backgammon") {
+        // Punte 0..23:
+        // p1 (Bianco): muove 0 -> 23, casa finale = 18..23 (punte 19..24)
+        // p2 (Rosso): muove 23 -> 0, casa finale = 0..5 (punte 1..6)
         const points = Array(24).fill(0);
         points[0] = 2;
         points[11] = 5;
@@ -1192,9 +1214,150 @@
         selectedCheckers = [r, c];
         renderDama();
       }
+                                                }
+        /* ================= BACKGAMMON ================= */
+    // Orientazione visiva: ciascun giocatore vede la propria casa finale in basso a destra
+    // e le proprie pedine muoversi in senso antiorario:
+    // - Per p1: in alto da sinistra a destra punte 12..23 (13..24), in basso da sinistra a destra punte 11..0 (12..1)
+    //   (così la punta 24 è in alto a destra e 19..24 è a destra; per avere la casa 19..24 in basso a destra e senso antiorario:
+    //    in alto da sinistra a destra 11..0 (12..1), in basso da sinistra a destra 12..23 (13..24)!)
+    // Verifichiamo il senso antiorario con casa in basso a destra:
+    // Se in basso a destra c'è la casa finale (punte 19..24 per p1, cioè indici 18..23):
+    // - riga inferiore da sinistra a destra: 12..17 (punte 13..18) a sinistra, 18..23 (punte 19..24) a destra (23 in basso a destra).
+    // - salendo sul lato destro verso l'alto (senso antiorario): da 23 verso 12 -> riga superiore da destra a sinistra 12..23, cioè da sinistra a destra 23..12!
+    // - scendendo sul lato sinistro verso il basso (senso antiorario): da 11 verso 0 -> riga inferiore da sinistra a destra 0..11!
+    // Controlliamo: 0 (basso-sx) -> ... -> 11 (basso-centro) -> su a 12 (alto-centro) -> ... -> 23 (alto-dx) -> giù a 23 (basso-dx)!
+    // Più semplicemente: per p1:
+    //   topIndices = [23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12] (da sx a dx: 24..13)
+    //   botIndices = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] (da sx a dx: 1..12)
+    // Con questo layout, p1 parte in basso a sinistra (1..12) e sale verso la casa finale in alto/destra? No, per avere la casa finale (19..24) in BASSO A DESTRA e il movimento antiorario:
+    // Mettiamo in basso a destra la casa finale:
+    //   botIndices per p1 = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23] (punte 13..24, 24 in basso a destra!)
+    //   topIndices per p1 = [11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0] (punte 12..1 da sx a dx)
+    // Qui una pedina di p1 che va da 18 a 23 (verso l'uscita in basso a destra) si muove in basso verso destra.
+    // E per p2 (che ha casa finale 0..5, punte 1..6, e muove 23 -> 0):
+    //   botIndices per p2 = [11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0] (punte 12..1 da sx a dx, punta 1 in basso a destra!)
+    //   topIndices per p2 = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23] (punte 13..24 da sx a dx)
+    // Qui per p2 la punta 1 (uscita) è in basso a destra e le sue pedine scendono verso destra verso la punta 1!
+    function getBgLayout(viewerRole) {
+      if (viewerRole === "p2") {
+        return {
+          top: [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23],
+          bottom: [11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0]
+        };
+      }
+      return {
+        top: [11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
+        bottom: [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]
+      };
+    }
+
+    function isBgPointBlocked(points, role, destIdx) {
+      if (destIdx < 0 || destIdx > 23) return true;
+      const val = points[destIdx];
+      return role === "p1" ? val < -1 : val > 1;
+    }
+
+    function isBgInHomeBoard(points, bar, role) {
+      if ((bar[role] || 0) > 0) return false;
+      for (let i = 0; i < 24; i++) {
+        const isHome = role === "p1" ? i >= 18 : i <= 5;
+        if (!isHome) {
+          if (role === "p1" && points[i] > 0) return false;
+          if (role === "p2" && points[i] < 0) return false;
+        }
+      }
+      return true;
+    }
+
+    function getBgSuggestedTargets(st, role) {
+      const result = {
+        points: new Set(),
+        canBearOff: false
+      };
+      const movesLeft = st.movesLeft || [];
+      if (!st || st.winner || st.turn !== role || movesLeft.length === 0) return result;
+
+      const points = st.points || Array(24).fill(0);
+      const bar = st.bar || { p1: 0, p2: 0 };
+      const uniqueDice = [...new Set(movesLeft)];
+
+      if ((bar[role] || 0) > 0) {
+        for (const d of uniqueDice) {
+          const dest = role === "p1" ? d - 1 : 24 - d;
+          if (!isBgPointBlocked(points, role, dest)) {
+            result.points.add(dest);
+          }
+        }
+        return result;
       }
 
-       /* ================= BACKGAMMON ================= */
+      if (selectedBgPoint === null || selectedBgPoint === undefined) return result;
+      const hasOwn = role === "p1" ? points[selectedBgPoint] > 0 : points[selectedBgPoint] < 0;
+      if (!hasOwn) return result;
+
+      for (const d of uniqueDice) {
+        const dest = role === "p1" ? selectedBgPoint + d : selectedBgPoint - d;
+        if (dest >= 0 && dest <= 23 && !isBgPointBlocked(points, role, dest)) {
+          result.points.add(dest);
+        }
+      }
+
+      if (isBgInHomeBoard(points, bar, role)) {
+        const isHome = role === "p1" ? selectedBgPoint >= 18 : selectedBgPoint <= 5;
+        if (isHome) {
+          const needed = role === "p1" ? 24 - selectedBgPoint : selectedBgPoint + 1;
+          if (movesLeft.some(d => d >= needed)) {
+            result.canBearOff = true;
+          }
+        }
+      }
+
+      return result;
+    }
+
+    function hasAnyBgLegalMove(st, role) {
+      const movesLeft = st.movesLeft || [];
+      if (!st || st.winner || st.turn !== role || movesLeft.length === 0) return false;
+
+      const points = st.points || Array(24).fill(0);
+      const bar = st.bar || { p1: 0, p2: 0 };
+      const uniqueDice = [...new Set(movesLeft)];
+
+      if ((bar[role] || 0) > 0) {
+        return uniqueDice.some((d) => {
+          const dest = role === "p1" ? d - 1 : 24 - d;
+          return !isBgPointBlocked(points, role, dest);
+        });
+      }
+
+      const inHome = isBgInHomeBoard(points, bar, role);
+
+      for (let i = 0; i < 24; i++) {
+        const owns = role === "p1" ? points[i] > 0 : points[i] < 0;
+        if (!owns) continue;
+
+        for (const d of uniqueDice) {
+          const dest = role === "p1" ? i + d : i - d;
+          if (dest >= 0 && dest <= 23 && !isBgPointBlocked(points, role, dest)) {
+            return true;
+          }
+        }
+
+        if (inHome) {
+          const isHome = role === "p1" ? i >= 18 : i <= 5;
+          if (isHome) {
+            const needed = role === "p1" ? 24 - i : i + 1;
+            if (movesLeft.some(d => d >= needed)) {
+              return true;
+            }
+          }
+        }
+      }
+
+      return false;
+    }
+
     function renderBackgammon() {
       const st = currentRoomData.state;
       const role = getMyRole();
@@ -1216,28 +1379,46 @@
         diceBox.textContent = t("dicePrefix") + ": -";
       }
 
-      document.getElementById("rollBtn").disabled = !(st.turn === role && movesLeft.length === 0 && !st.winner);
-      document.getElementById("passBgBtn").disabled = !(st.turn === role && movesLeft.length > 0 && !st.winner);
+      const isMyTurn = st.turn === role && !st.winner;
+      const hasLegalMoves = isMyTurn && movesLeft.length > 0 && hasAnyBgLegalMove(st, role);
+
+      document.getElementById("rollBtn").disabled = !(isMyTurn && movesLeft.length === 0);
+      // Può passare il turno solo se è il suo turno, ha dadi e NON ha mosse legali disponibili
+      document.getElementById("passBgBtn").disabled = !(isMyTurn && movesLeft.length > 0 && !hasLegalMoves);
+
+      const suggested = getBgSuggestedTargets(st, role);
+      const layout = getBgLayout(role === "p2" ? "p2" : "p1");
 
       const topEl = document.getElementById("bgTop");
       const botEl = document.getElementById("bgBottom");
       topEl.innerHTML = "";
       botEl.innerHTML = "";
 
-      for (let i = 12; i < 24; i++) topEl.appendChild(createBgPointEl(i, st.points[i]));
-      for (let i = 11; i >= 0; i--) botEl.appendChild(createBgPointEl(i, st.points[i]));
+      for (const idx of layout.top) {
+        topEl.appendChild(createBgPointEl(idx, st.points[idx], suggested.points.has(idx)));
+      }
+      for (const idx of layout.bottom) {
+        botEl.appendChild(createBgPointEl(idx, st.points[idx], suggested.points.has(idx)));
+      }
 
       const bar = st.bar || { p1: 0, p2: 0 };
       const off = st.off || { p1: 0, p2: 0 };
+      const bearOffDisabled = !(isMyTurn && movesLeft.length > 0 && suggested.canBearOff);
+
       document.getElementById("bgBar").innerHTML =
         `<span>${t("barShort")} P1: ${bar.p1} | ${t("outShort")} P1: ${off.p1}/15</span>` +
-        `<button class="small secondary" onclick="bearOffBackgammon()">${t("bearOffBtn")}</button>` +
+        `<button class="small secondary" onclick="bearOffBackgammon()" ${bearOffDisabled ? "disabled" : ""}>${t("bearOffBtn")}</button>` +
         `<span>${t("barShort")} P2: ${bar.p2} | ${t("outShort")} P2: ${off.p2}/15</span>`;
     }
 
-    function createBgPointEl(idx, count) {
+    function createBgPointEl(idx, count, isSuggested) {
       const el = document.createElement("div");
-      el.className = "bg-point" + (idx % 2 === 1 ? " alt" : "") + (selectedBgPoint === idx ? " sel" : "");
+      const classes = ["bg-point"];
+      if (idx % 2 === 1) classes.push("alt");
+      if (selectedBgPoint === idx) classes.push("sel");
+      if (isSuggested) classes.push("suggested");
+      el.className = classes.join(" ");
+
       const label = document.createElement("div");
       label.textContent = idx + 1;
       const stack = document.createElement("div");
@@ -1253,6 +1434,11 @@
       }
 
       el.appendChild(label);
+      if (isSuggested && shown === 0) {
+        const dot = document.createElement("div");
+        dot.className = "bg-hint-dot";
+        el.appendChild(dot);
+      }
       el.appendChild(stack);
       el.onclick = () => onBgPointClick(idx);
       return el;
@@ -1266,6 +1452,7 @@
       const d1 = Math.floor(Math.random() * 6) + 1;
       const d2 = Math.floor(Math.random() * 6) + 1;
       const movesLeft = d1 === d2 ? [d1, d1, d1, d1] : [d1, d2];
+      selectedBgPoint = null;
 
       currentRoomRef.child("state").update({
         dice: [d1, d2],
@@ -1277,7 +1464,10 @@
       const st = currentRoomData.state;
       const role = getMyRole();
       if (st.turn !== role) return;
+      if (hasAnyBgLegalMove(st, role)) return;
+
       selectedBgPoint = null;
+      setRoomMsg("");
       currentRoomRef.child("state").update({
         movesLeft: [],
         dice: [],
@@ -1299,7 +1489,7 @@
         const dieIdx = movesLeft.indexOf(dist);
         if (dieIdx === -1) return setRoomMsg(t("barMoveError"));
         const destVal = points[idx];
-        if ((role === "p1" && destVal < -1) || (role === "p2" && destVal > 1)) {
+        if (isBgPointBlocked(points, role, idx)) {
           return setRoomMsg(t("blockedPoint"));
         }
         if (role === "p1" && destVal === -1) { points[idx] = 1; bar.p2 += 1; }
@@ -1316,6 +1506,7 @@
       if (selectedBgPoint === null) {
         if ((role === "p1" && points[idx] > 0) || (role === "p2" && points[idx] < 0)) {
           selectedBgPoint = idx;
+          setRoomMsg("");
           renderBackgammon();
         }
         return;
@@ -1330,13 +1521,19 @@
       const dist = role === "p1" ? idx - selectedBgPoint : selectedBgPoint - idx;
       const dieIdx = movesLeft.indexOf(dist);
       if (dieIdx === -1) {
+        if ((role === "p1" && points[idx] > 0) || (role === "p2" && points[idx] < 0)) {
+          selectedBgPoint = idx;
+          setRoomMsg("");
+          renderBackgammon();
+          return;
+        }
         selectedBgPoint = null;
         renderBackgammon();
         return setRoomMsg(t("diceMismatch"));
       }
 
       const destVal = points[idx];
-      if ((role === "p1" && destVal < -1) || (role === "p2" && destVal > 1)) {
+      if (isBgPointBlocked(points, role, idx)) {
         selectedBgPoint = null;
         renderBackgammon();
         return setRoomMsg(t("occupiedPoint"));
@@ -1392,7 +1589,7 @@
         turn: nextTurn,
         winner
       });
-    }
+  }
 
         /* ================= SUDOKU ================= */
     function getLocalizedDiff(diff) {
@@ -1468,4 +1665,3 @@
   </script>
 </body>
 </html>
-        
