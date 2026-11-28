@@ -505,6 +505,8 @@
           <option value="facile">Facile</option>
           <option value="medio" selected>Medio</option>
           <option value="difficile">Difficile</option>
+          <option value="esperto">Esperto</option>
+          <option value="maestro">Maestro</option>
         </select>
       </div>
 
@@ -618,6 +620,8 @@
         diffEasy: "Facile",
         diffMedium: "Medio",
         diffHard: "Difficile",
+        diffExpert: "Esperto",
+        diffMaster: "Maestro",
         createRoom: "Crea Nuova Stanza",
         roomCodePlaceholder: "CODICE STANZA",
         joinRoom: "Unisciti",
@@ -688,6 +692,8 @@
         diffEasy: "Easy",
         diffMedium: "Medium",
         diffHard: "Hard",
+        diffExpert: "Expert",
+        diffMaster: "Master",
         createRoom: "Create New Room",
         roomCodePlaceholder: "ROOM CODE",
         joinRoom: "Join",
@@ -758,6 +764,8 @@
         diffEasy: "Leicht",
         diffMedium: "Mittel",
         diffHard: "Schwer",
+        diffExpert: "Experte",
+        diffMaster: "Meister",
         createRoom: "Neuen Raum erstellen",
         roomCodePlaceholder: "RAUMCODE",
         joinRoom: "Beitreten",
@@ -828,6 +836,8 @@
         diffEasy: "Facile",
         diffMedium: "Moyen",
         diffHard: "Difficile",
+        diffExpert: "Expert",
+        diffMaster: "Maître",
         createRoom: "Créer un Salon",
         roomCodePlaceholder: "CODE SALON",
         joinRoom: "Rejoindre",
@@ -919,6 +929,8 @@
       diffSelect.options[0].textContent = t("diffEasy");
       diffSelect.options[1].textContent = t("diffMedium");
       diffSelect.options[2].textContent = t("diffHard");
+      diffSelect.options[3].textContent = t("diffExpert");
+      diffSelect.options[4].textContent = t("diffMaster");
 
       document.getElementById("createRoomBtn").textContent = t("createRoom");
       document.getElementById("roomCodeInput").placeholder = t("roomCodePlaceholder");
@@ -1043,6 +1055,57 @@
       return code;
     }
 
+    function buildSudokuPuzzle(solution, difficulty) {
+      const targetCluesMap = {
+        facile: 37,
+        medio: 28,
+        difficile: 21,
+        esperto: 17,
+        maestro: 14
+      };
+      const targetClues = targetCluesMap[difficulty] ?? 21;
+      const fixed = Array.from({ length: 9 }, () => Array(9).fill(false));
+
+      const cells = [];
+      for (let r = 0; r < 9; r++) {
+        for (let c = 0; c < 9; c++) {
+          cells.push([r, c]);
+        }
+      }
+      cells.sort(() => Math.random() - 0.5);
+
+      let clues = 0;
+      for (const [r, c] of cells) {
+        if (clues >= targetClues) break;
+        const rowCount = fixed[r].filter(Boolean).length;
+        const colCount = fixed.reduce((acc, row) => acc + (row[c] ? 1 : 0), 0);
+        const br = Math.floor(r / 3) * 3;
+        const bc = Math.floor(c / 3) * 3;
+        let boxCount = 0;
+        for (let i = br; i < br + 3; i++) {
+          for (let j = bc; j < bc + 3; j++) {
+            if (fixed[i][j]) boxCount++;
+          }
+        }
+        const maxPerUnit = difficulty === "maestro" ? 3 : difficulty === "esperto" ? 4 : 6;
+        if (rowCount < maxPerUnit && colCount < maxPerUnit && boxCount < maxPerUnit) {
+          fixed[r][c] = true;
+          clues++;
+        }
+      }
+
+      for (const [r, c] of cells) {
+        if (clues >= targetClues) break;
+        if (!fixed[r][c]) {
+          fixed[r][c] = true;
+          clues++;
+        }
+      }
+
+      const grid = solution.map((row, r) => row.map((v, c) => (fixed[r][c] ? v : 0)));
+      return { fixed, grid };
+    }
+
     function createInitialState(game, difficulty) {
       if (game === "dama") {
         const board = Array.from({ length: 8 }, () => Array(8).fill(0));
@@ -1115,10 +1178,7 @@
       const digits = [1,2,3,4,5,6,7,8,9].sort(() => Math.random() - 0.5);
       const solution = base.map(row => row.map(v => digits[v - 1]));
 
-      const keepChance = difficulty === "facile" ? 0.58 : difficulty === "difficile" ? 0.34 : 0.46;
-      const fixed = solution.map(row => row.map(() => Math.random() < keepChance));
-      const grid = solution.map((row, r) => row.map((v, c) => (fixed[r][c] ? v : 0)));
-
+      const { fixed, grid } = buildSudokuPuzzle(solution, difficulty);
       return { difficulty, grid, fixed, solution, completed: false };
     }
 
@@ -1253,7 +1313,7 @@
       return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
     }
 
-    /* ================= CHAT ================= */
+     /* ================= CHAT ================= */
     async function sendChatMessage(event) {
       event.preventDefault();
       if (!currentRoomRef || !currentUser) return;
@@ -1445,9 +1505,9 @@
         selectedCheckers = [r, c];
         renderDama();
       }
-    }
+                    }
 
-      /* ================= BACKGAMMON ================= */
+    /* ================= BACKGAMMON ================= */
     function getBgLayout(viewerRole) {
       if (viewerRole === "p2") {
         return {
@@ -1808,12 +1868,14 @@
         turn: nextTurn,
         winner
       });
-    }
+  }
 
-       /* ================= SUDOKU ================= */
+    /* ================= SUDOKU ================= */
     function getLocalizedDiff(diff) {
       if (diff === "facile") return t("diffEasy");
       if (diff === "difficile") return t("diffHard");
+      if (diff === "esperto") return t("diffExpert");
+      if (diff === "maestro") return t("diffMaster");
       return t("diffMedium");
     }
 
@@ -1884,4 +1946,3 @@
   </script>
 </body>
 </html>
-   
