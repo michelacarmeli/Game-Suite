@@ -3,397 +3,47 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Game Suite - Dama, Backgammon, Sudoku</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>Test Auth Firebase</title>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
-    <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-        body { font-family: 'Inter', sans-serif; }
-    </style>
 </head>
-<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col items-center justify-between p-4">
-<!-- Riquadro diagnostica temporaneo -->
-<div id="debug-console" style="position:fixed;bottom:0;left:0;right:0;max-height:35vh;overflow:auto;background:#020617;color:#38bdf8;font-size:11px;font-family:monospace;padding:8px;z-index:99999;border-top:2px solid #6366f1;">
-  <div>[DEBUG] Avvio diagnostica...</div>
-</div>
-<script>
-  (function() {
-    const box = document.getElementById('debug-console');
-    function writeLog(type, msg) {
-      const line = document.createElement('div');
-      line.style.color = type === 'ERR' ? '#f87171' : '#38bdf8';
-      line.textContent = '[' + type + '] ' + msg;
-      box.appendChild(line);
-    }
-    window.addEventListener('error', function(e) {
-      writeLog('ERR', e.message + ' (' + (e.filename || '') + ':' + e.lineno + ')');
-    });
-    window.addEventListener('unhandledrejection', function(e) {
-      writeLog('ERR', 'Promise rifiutata: ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
-    });
-    writeLog('LOG', 'Firebase SDK caricato: ' + (typeof firebase !== 'undefined'));
-    if (typeof firebase !== 'undefined') {
-      firebase.auth().onAuthStateChanged(function(user) {
-        writeLog('LOG', 'AuthStateChanged: ' + (user ? 'UID=' + user.uid : 'nessun utente'));
-      });
-    }
-  })();
-</script>
+<body style="background:#0f172a;color:#f8fafc;font-family:sans-serif;padding:16px;margin:0;">
+    <h2>Test Connessione Firebase</h2>
+    <p id="status">Stato: Connessione...</p>
 
-    <!-- Header -->
-    <header class="w-full max-w-md flex justify-between items-center py-4">
-        <h1 class="text-xl font-bold bg-gradient-to-r from-indigo-400 to-pink-500 bg-clip-text text-transparent">Game Suite Online</h1>
-        <div id="auth-status" class="text-xs text-slate-400 flex items-center gap-2">
-            <span id="user-display">Connessione...</span>
-            <button id="google-login-btn" onclick="loginWithGoogle()" class="hidden bg-white text-slate-900 px-2.5 py-1 rounded font-medium hover:bg-slate-200 transition text-xs">Accedi Google</button>
-        </div>
-    </header>
+    <div id="debug-console" style="position:fixed;bottom:0;left:0;right:0;max-height:45vh;overflow:auto;background:#020617;color:#38bdf8;font-size:12px;font-family:monospace;padding:10px;border-top:2px solid #6366f1;">
+        <div>[DEBUG] Avvio...</div>
+    </div>
 
-    <!-- Main Container -->
-    <main class="w-full max-w-md flex-1 flex flex-col justify-center">
-        
-        <!-- Schermata Iniziale / Lobby -->
-        <div id="lobby-screen" class="bg-slate-800 p-6 rounded-2xl shadow-xl border border-slate-700 space-y-4">
-            <h2 class="text-lg font-semibold text-center mb-2">Benvenuto! Scegli il gioco</h2>
-            
-            <div>
-                <label class="block text-sm font-medium text-slate-300 mb-1">Il tuo Nickname</label>
-                <input type="text" id="nickname-input" placeholder="Es. Giocatore1" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-indigo-500">
-            </div>
-
-            <div>
-                <label class="block text-sm font-medium text-slate-300 mb-1">Seleziona Gioco</label>
-                <select id="game-select" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-indigo-500" onchange="toggleDifficulty()">
-                    <option value="checkers">Dama</option>
-                    <option value="backgammon">Backgammon</option>
-                    <option value="sudoku">Sudoku</option>
-                </select>
-            </div>
-
-            <!-- Selezione Difficoltà Sudoku -->
-            <div id="difficulty-container" class="hidden">
-                <label class="block text-sm font-medium text-slate-300 mb-1">Difficoltà Sudoku</label>
-                <select id="sudoku-difficulty" class="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white focus:outline-none focus:border-indigo-500">
-                    <option value="easy">Facile</option>
-                    <option value="medium">Medio</option>
-                    <option value="hard">Difficile</option>
-                </select>
-            </div>
-
-            <div class="pt-2 space-y-2">
-                <button onclick="createRoom()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 rounded-lg transition shadow-lg shadow-indigo-600/30">Crea Nuova Stanza</button>
-                <div class="flex gap-2">
-                    <input type="text" id="room-code-input" placeholder="Codice Stanza" class="w-1/2 px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white uppercase text-center font-mono">
-                    <button onclick="joinRoom()" class="w-1/2 bg-slate-700 hover:bg-slate-600 text-white font-semibold py-2.5 rounded-lg transition">Unisciti</button>
-                </div>
-            </div>
-            <div id="lobby-error" class="text-rose-400 text-xs text-center mt-2"></div>
-        </div>
-
-        <!-- Schermata di Gioco -->
-        <div id="game-screen" class="hidden flex flex-col h-full space-y-3">
-            <div class="flex justify-between items-center bg-slate-800 p-3 rounded-xl border border-slate-700">
-                <div>
-                    <span id="current-game-title" class="font-bold text-indigo-400 text-sm">Gioco</span>
-                    <div class="text-xs text-slate-400">Stanza: <span id="room-code-display" class="font-mono text-white">----</span></div>
-                </div>
-                <button onclick="leaveRoom()" class="bg-rose-600/20 text-rose-400 border border-rose-600/30 px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-rose-600 hover:text-white transition">Esci</button>
-            </div>
-
-            <!-- Area Tavolo da Gioco Interattivo -->
-            <div id="game-board-container" class="bg-slate-800 p-4 rounded-xl border border-slate-700 flex flex-col items-center justify-center min-h-[320px]">
-                <p class="text-slate-400 text-sm animate-pulse">Caricamento tavolo da gioco...</p>
-            </div>
-
-            <!-- Chat / Info Box -->
-            <div class="bg-slate-800 p-3 rounded-xl border border-slate-700 flex flex-col h-28">
-                <div id="chat-messages" class="flex-1 overflow-y-auto space-y-1 text-xs pr-2">
-                    <div class="text-slate-500 italic">Partita iniziata! Scrivi qui sotto per chattare.</div>
-                </div>
-                <div class="flex gap-2 mt-2 pt-2 border-t border-slate-700">
-                    <input type="text" id="chat-input" placeholder="Scrivi un messaggio..." class="flex-1 px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white focus:outline-none focus:border-indigo-500" onkeydown="if(event.key==='Enter') sendChatMessage()">
-                    <button onclick="sendChatMessage()" class="bg-indigo-600 px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-indigo-500 transition">Invia</button>
-                </div>
-            </div>
-        </div>
-
-    </main>
-
-    <!-- Footer -->
-    <footer class="w-full max-w-md text-center text-xs text-slate-500 py-2">
-        Game Suite Multiplayer &bull; Powered by Firebase
-    </footer>
-
-    <!-- Firebase Configuration & Logica App -->
     <script>
-        const firebaseConfig = {
-            apiKey: "AIzaSyD8-oItLBZAWfK_xXh4KTvhkTkj5kTTKJs",
-            authDomain: "game-suite-90de2.firebaseapp.com",
-            databaseURL: "https://game-suite-90de2-default-rtdb.europe-west1.firebasedatabase.app",
-            projectId: "game-suite-90de2",
-            storageBucket: "game-suite-90de2.firebasestorage.app",
-            messagingSenderId: "738175961503",
-            appId: "1:738175961503:web:484a1e3282df989ca2d5aa",
-            measurementId: "G-M2PWH5MDYY"
-        };
+        (function () {
+            const box = document.getElementById('debug-console');
+            const statusEl = document.getElementById('status');
 
-        if (!firebase.apps.length) {
-            firebase.initializeApp(firebaseConfig);
-        }
-        const auth = firebase.auth();
-        const db = firebase.database();
-
-        let currentUser = null;
-        let currentRoomId = null;
-        let roomRef = null;
-
-        const sudokuPuzzles = {
-            easy: [
-                5,3,0, 0,7,0, 0,0,0,
-                6,0,0, 1,9,5, 0,0,0,
-                0,9,8, 0,0,0, 0,6,0,
-                8,0,0, 0,6,0, 0,0,3,
-                4,0,0, 8,0,3, 0,0,1,
-                7,0,0, 0,2,0, 0,0,6,
-                0,6,0, 0,0,0, 2,8,0,
-                0,0,0, 4,1,9, 0,0,5,
-                0,0,0, 0,8,0, 0,7,9
-            ],
-            medium: [
-                0,2,0, 0,0,0, 0,0,0,
-                0,0,0, 6,0,0, 0,0,3,
-                0,7,4, 0,8,0, 0,0,0,
-                0,0,0, 0,0,3, 0,0,2,
-                0,8,0, 0,4,0, 0,1,0,
-                6,0,1, 0,5,0, 0,0,0,
-                0,0,0, 0,1,0, 7,8,0,
-                5,0,0, 0,0,9, 0,0,0,
-                0,0,0, 0,0,0, 0,4,0
-            ],
-            hard: [
-                0,0,0, 7,0,0, 0,0,0,
-                1,0,0, 0,0,0, 0,0,0,
-                0,0,0, 4,3,0, 2,0,0,
-                0,0,0, 0,0,0, 0,0,6,
-                0,0,5, 0,9,0, 0,0,0,
-                0,7,0, 0,0,0, 0,0,0,
-                0,0,0, 0,0,1, 0,0,0,
-                0,4,0, 0,0,0, 0,0,0,
-                0,0,0, 6,0,3, 0,7,0
-            ]
-        };
-
-        // Autenticazione con cattura dettagliata dell'errore
-        auth.signInAnonymously().then((userCredential) => {
-            currentUser = userCredential.user;
-            document.getElementById('user-display').innerText = "Connesso (Ospite)";
-            document.getElementById('google-login-btn').classList.remove('hidden');
-        }).catch((error) => {
-            console.error("Errore autenticazione:", error);
-            document.getElementById('user-display').innerText = "Errore Auth";
-            document.getElementById('lobby-error').innerText = "Errore Firebase: " + error.message;
-        });
-
-        function loginWithGoogle() {
-            const provider = new firebase.auth.GoogleAuthProvider();
-            auth.signInWithPopup(provider).then((result) => {
-                currentUser = result.user;
-                document.getElementById('user-display').innerText = currentUser.displayName || "Utente Google";
-                document.getElementById('google-login-btn').classList.add('hidden');
-            }).catch((error) => {
-                console.error("Errore login Google:", error);
-                alert("Errore login Google: " + error.message);
-            });
-        }
-
-        function toggleDifficulty() {
-            const gameSelect = document.getElementById('game-select').value;
-            const diffContainer = document.getElementById('difficulty-container');
-            if (gameSelect === 'sudoku') {
-                diffContainer.classList.remove('hidden');
-            } else {
-                diffContainer.classList.add('hidden');
-            }
-        }
-
-        function createRoom() {
-            const nickname = document.getElementById('nickname-input').value.trim();
-            const gameType = document.getElementById('game-select').value;
-            const difficulty = document.getElementById('sudoku-difficulty').value;
-            const errorEl = document.getElementById('lobby-error');
-
-            if (!nickname) {
-                errorEl.innerText = "Inserisci un nickname valido!";
-                return;
-            }
-            if (!currentUser) {
-                errorEl.innerText = "Autenticazione non completata. Controlla la connessione.";
-                return;
+            function log(type, msg) {
+                const line = document.createElement('div');
+                line.style.color = type === 'ERR' ? '#f87171' : '#38bdf8';
+                line.textContent = '[' + type + '] ' + msg;
+                box.appendChild(line);
+                box.scrollTop = box.scrollHeight;
             }
 
-            errorEl.innerText = "";
-            const roomCode = Math.random().toString(36).substring(2, 8).toUpperCase();
-            
-            let initialBoard = null;
-            if (gameType === 'sudoku') {
-                initialBoard = sudokuPuzzles[difficulty];
-            } else if (gameType === 'checkers') {
-                initialBoard = Array(64).fill(0);
-                for(let i=0; i<64; i++) {
-                    let r = Math.floor(i/8), c = i%8;
-                    if ((r + c) % 2 === 1) {
-                        if (r < 3) initialBoard[i] = 2; // Rosso/Ospite
-                        if (r > 4) initialBoard[i] = 1; // Bianco/Host
-                    }
-                }
-            }
-
-            const roomData = {
-                game: gameType,
-                difficulty: difficulty,
-                board: initialBoard,
-                dice: { d1: 1, d2: 1, roller: '' },
-                host: { uid: currentUser.uid, name: nickname },
-                status: "waiting",
-                createdAt: Date.now()
-            };
-
-            db.ref('rooms/' + roomCode).set(roomData).then(() => {
-                enterRoom(roomCode, gameType, true);
-            }).catch((err) => {
-                errorEl.innerText = "Errore nella creazione della stanza: " + err.message;
-            });
-        }
-
-        function joinRoom() {
-            const nickname = document.getElementById('nickname-input').value.trim();
-            const roomCode = document.getElementById('room-code-input').value.trim().toUpperCase();
-            const errorEl = document.getElementById('lobby-error');
-
-            if (!nickname) {
-                errorEl.innerText = "Inserisci un nickname valido!";
-                return;
-            }
-            if (!roomCode || roomCode.length < 6) {
-                errorEl.innerText = "Inserisci un codice stanza valido!";
-                return;
-            }
-            if (!currentUser) {
-                errorEl.innerText = "Autenticazione non completata. Controlla la connessione.";
-                return;
-            }
-
-            errorEl.innerText = "";
-            db.ref('rooms/' + roomCode).once('value', (snapshot) => {
-                if (snapshot.exists()) {
-                    const room = snapshot.val();
-                    db.ref('rooms/' + roomCode + '/guest').set({ uid: currentUser.uid, name: nickname });
-                    db.ref('rooms/' + roomCode + '/status').set('playing');
-                    enterRoom(roomCode, room.game, false);
-                } else {
-                    errorEl.innerText = "Stanza non trovata o inesistente.";
-                }
-            });
-        }
-
-        function enterRoom(code, gameType, isHost) {
-            currentRoomId = code;
-            document.getElementById('lobby-screen').classList.add('hidden');
-            document.getElementById('game-screen').classList.remove('hidden');
-            document.getElementById('room-code-display').innerText = code;
-            document.getElementById('current-game-title').innerText = gameType.toUpperCase();
-
-            roomRef = db.ref('rooms/' + code);
-            
-            roomRef.on('value', (snapshot) => {
-                const data = snapshot.val();
-                if (!data) return;
-                
-                if (data.status === 'playing' && data.guest) {
-                    renderGame(data, isHost);
-                } else {
-                    document.getElementById('game-board-container').innerHTML = `
-                        <div class="text-center space-y-2">
-                            <p class="text-amber-400 font-semibold animate-pulse">In attesa che l'avversario si unisca...</p>
-                            <p class="text-xs text-slate-400">Codice stanza: <span class="text-white font-mono font-bold">${code}</span></p>
-                        </div>
-                    `;
-                }
+            window.addEventListener('error', function (e) {
+                log('ERR', (e.message || 'Errore sconosciuto') + ' (' + (e.filename || '') + ':' + (e.lineno || 0) + ')');
             });
 
-            roomRef.child('chat').on('child_added', (snapshot) => {
-                const chatData = snapshot.val();
-                const chatContainer = document.getElementById('chat-messages');
-                const msgDiv = document.createElement('div');
-                msgDiv.innerHTML = `<span class="font-semibold text-indigo-300">${chatData.sender}:</span> ${chatData.text}`;
-                chatContainer.appendChild(msgDiv);
-                chatContainer.scrollTop = chatContainer.scrollHeight;
+            window.addEventListener('unhandledrejection', function (e) {
+                const reason = e.reason && e.reason.message ? e.reason.message : String(e.reason);
+                log('ERR', 'Promise rifiutata: ' + reason);
             });
-        }
 
-        function renderGame(data, isHost) {
-            const container = document.getElementById('game-board-container');
-            const gameType = data.game;
-            
-            if (gameType === 'sudoku') {
-                const originalPuzzle = sudokuPuzzles[data.difficulty || 'easy'];
-                const boardValues = data.board || originalPuzzle;
-                container.innerHTML = `
-                    <div class="w-full text-center space-y-2">
-                        <div class="text-xs text-slate-300 flex justify-between px-2">
-                            <span>🔴 ${data.host.name} (Host)</span>
-                            <span>🔵 ${data.guest.name} (Ospite)</span>
-                        </div>
-                        <div class="grid grid-cols-9 gap-0 bg-slate-700 p-1 rounded max-w-[280px] mx-auto border-2 border-slate-500" id="sudoku-grid">
-                            ${boardValues.map((val, i) => {
-                                const isPreFilled = originalPuzzle[i] !== 0;
-                                const row = Math.floor(i / 9);
-                                const col = i % 9;
-                                let borderClasses = '';
-                                if (col === 2 || col === 5) borderClasses += ' border-r-2 border-r-slate-400';
-                                if (row === 2 || row === 5) borderClasses += ' border-b-2 border-b-slate-400';
-                                
-                                return `<input type="number" min="1" max="9" value="${val !== 0 ? val : ''}" ${isPreFilled ? 'disabled' : ''} class="w-7 h-7 text-center ${isPreFilled ? 'bg-slate-800 text-sky-300 font-bold' : 'bg-slate-900 text-white'} text-xs rounded-none border border-slate-700 ${borderClasses} focus:bg-indigo-900 focus:outline-none" data-index="${i}" onchange="updateSudokuCell(${i}, this.value)">`;
-                            }).join('')}
-                        </div>
-                        <p class="text-[11px] text-slate-400">Sudoku (${data.difficulty || 'facile'}) - Numeri originali in azzurro.</p>
-                    </div>
-                `;
-            } else if (gameType === 'checkers') {
-                const board = data.board || Array(64).fill(0);
-                container.innerHTML = `
-                    <div class="w-full text-center space-y-2">
-                        <div class="text-xs text-slate-300 flex justify-between px-2">
-                            <span>⚪ ${data.host.name} (Bianchi)</span>
-                            <span>🔴 ${data.guest.name} (Rossi)</span>
-                        </div>
-                        <div class="grid grid-cols-8 gap-0.5 bg-amber-900 p-2 rounded max-w-[260px] mx-auto aspect-square border-2 border-amber-950">
-                            ${board.map((piece, i) => {
-                                const isDark = (Math.floor(i / 8) + (i % 8)) % 2 === 1;
-                                let pieceHtml = '';
-                                if (piece === 1) pieceHtml = '<div class="w-5 h-5 rounded-full bg-slate-100 shadow-md border border-slate-400 flex items-center justify-center text-[9px] text-slate-900 font-bold">B</div>';
-                                if (piece === 2) pieceHtml = '<div class="w-5 h-5 rounded-full bg-rose-600 shadow-md border border-rose-800 flex items-center justify-center text-[9px] text-white font-bold">R</div>';
-                                return `<div class="bg-${isDark ? 'amber-950' : 'amber-200'} flex items-center justify-center">${pieceHtml}</div>`;
-                            }).join('')}
-                        </div>
-                        <p class="text-[11px] text-slate-400">Scacchiera Dama pronta con pedine iniziali.</p>
-                    </div>
-                `;
-            } else {
-                const d1 = data.dice ? data.dice.d1 : 1;
-                const d2 = data.dice ? data.dice.d2: 1;
-                const roller = data.dice ? data.dice.roller : 'Nessuno';
-                container.innerHTML = `
-                    <div class="w-full text-center space-y-3">
-                        <div class="text-xs text-slate-300 flex justify-between px-2">
-                            <span>⚪ ${data.host.name}</span>
-                            <span>⚫ ${data.guest.name}</span>
-                        </div>
-                        <div class="bg-amber-900/40 p-3 rounded-xl border border-amber-700/50 space-y-2">
-                            <div class="text-xs font-semibold text-amber-300">Tavolo Backgammon Online</div>
-                            <div class="flex justify-center gap-4 py-2">
-                                <div class="w-10 h-10 bg-white text-slate-900 rounded-lg flex items-center justify-center font-bold text-lg shadow">${d1}</div>
-                                <div class="w-10 h-10 bg-white text-slate-900 rounded-lg flex items-center justify-center font-bold text-lg shadow">${d2}</div>
-                            <
+            log('LOG', 'Firebase SDK presente: ' + (typeof firebase !== 'undefined'));
+            if (typeof firebase === 'undefined') return;
+
+            const firebaseConfig = {
+                apiKey: "AIzaSyD8-oItLBZAWfK_xXh4KTvhkTkj5kTTKJs",
+                authDomain: "game-suite-90de2.firebaseapp.com",
+                databaseURL: "https://game-suite-90de2-default-rtdb.europe-west1.firebasedatabase.app",
+                projectId: "game-suite-90de2",
+                storageBucket: "game-suite-90de2
+                    
