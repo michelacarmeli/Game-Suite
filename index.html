@@ -351,6 +351,62 @@
       padding: 10px 0;
       background: #334155;
     }
+
+    /* CHAT */
+    .chat-box {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+    .chat-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #a5b4fc;
+      margin-bottom: 8px;
+    }
+    .chat-messages {
+      max-height: 180px;
+      overflow-y: auto;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.88rem;
+    }
+    .chat-empty {
+      color: var(--muted);
+      font-size: 0.82rem;
+      text-align: center;
+      padding: 8px 0;
+    }
+    .chat-msg {
+      line-height: 1.35;
+      word-break: break-word;
+    }
+    .chat-msg.mine .chat-author { color: #86efac; }
+    .chat-msg.other .chat-author { color: #93c5fd; }
+    .chat-author {
+      font-weight: 700;
+      margin-right: 4px;
+    }
+    .chat-form {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .chat-form input {
+      flex: 1;
+      padding: 9px 12px;
+      font-size: 0.92rem;
+    }
+    .chat-form button {
+      padding: 9px 14px;
+      font-size: 0.9rem;
+    }
+
     .toast {
       margin-top: 12px;
       text-align: center;
@@ -465,6 +521,16 @@
         </div>
       </div>
 
+      <!-- CHAT STANZA -->
+      <div id="chatBox" class="chat-box">
+        <div id="chatTitle" class="chat-title">Chat di Stanza</div>
+        <div id="chatMessages" class="chat-messages"></div>
+        <form id="chatForm" class="chat-form" onsubmit="sendChatMessage(event)">
+          <input id="chatInput" type="text" maxlength="240" autocomplete="off" placeholder="Scrivi un messaggio..." />
+          <button id="sendChatBtn" type="submit" class="small">Invia</button>
+        </form>
+      </div>
+
       <div id="roomMsg" class="toast"></div>
     </section>
   </main>
@@ -533,7 +599,12 @@
         onlyHomeBearOff: "Puoi portare fuori solo pedine dalla casa finale.",
         clearBtn: "Canc",
         sudokuCompleted: "Sudoku completato! Ottimo lavoro!",
-        sudokuCoop: "Sudoku Co-op ({diff})"
+        sudokuCoop: "Sudoku Co-op ({diff})",
+        chatTitle: "Chat di Stanza",
+        chatPlaceholder: "Scrivi un messaggio...",
+        chatSend: "Invia",
+        chatEmpty: "Nessun messaggio ancora. Saluta gli altri giocatori!",
+        chatSendError: "Errore invio messaggio: {msg}"
       },
       en: {
         connecting: "Connecting...",
@@ -597,7 +668,12 @@
         onlyHomeBearOff: "You can only bear off checkers from the home board.",
         clearBtn: "Clr",
         sudokuCompleted: "Sudoku completed! Great job!",
-        sudokuCoop: "Sudoku Co-op ({diff})"
+        sudokuCoop: "Sudoku Co-op ({diff})",
+        chatTitle: "Room Chat",
+        chatPlaceholder: "Type a message...",
+        chatSend: "Send",
+        chatEmpty: "No messages yet. Say hello to other players!",
+        chatSendError: "Error sending message: {msg}"
       },
       de: {
         connecting: "Verbinde...",
@@ -623,7 +699,6 @@
         joinRoom: "Beitreten",
         waitFirebase: "Auf Firebase-Verbindung warten...",
         createError: "Fehler beim Erstellen des Raums: {msg}",
-        invalidCode: "Bitte einen gültigen Raumcode eingeben.",
         invalidCode: "Bitte einen gültigen Raumcode eingeben.",
         roomNotFound: "Raum nicht gefunden.",
         joinError: "Fehler beim Beitreten: {msg}",
@@ -662,7 +737,12 @@
         onlyHomeBearOff: "Steine können nur aus dem Heimfeld ausgespielt werden.",
         clearBtn: "Lösch",
         sudokuCompleted: "Sudoku gelöst! Gut gemacht!",
-        sudokuCoop: "Sudoku Co-op ({diff})"
+        sudokuCoop: "Sudoku Co-op ({diff})",
+        chatTitle: "Raum-Chat",
+        chatPlaceholder: "Nachricht schreiben...",
+        chatSend: "Senden",
+        chatEmpty: "Noch keine Nachrichten. Sag Hallo!",
+        chatSendError: "Fehler beim Senden: {msg}"
       },
       fr: {
         connecting: "Connexion...",
@@ -726,7 +806,12 @@
         onlyHomeBearOff: "Tu ne peux sortir que des pions de ta zone finale.",
         clearBtn: "Eff",
         sudokuCompleted: "Sudoku terminé ! Beau travail !",
-        sudokuCoop: "Sudoku Co-op ({diff})"
+        sudokuCoop: "Sudoku Co-op ({diff})",
+        chatTitle: "Chat du Salon",
+        chatPlaceholder: "Écris un message...",
+        chatSend: "Envoyer",
+        chatEmpty: "Aucun message pour l'instant. Dis bonjour !",
+        chatSendError: "Erreur d'envoi : {msg}"
       }
     };
 
@@ -779,6 +864,10 @@
       document.getElementById("rollBtn").textContent = t("rollDice");
       document.getElementById("passBgBtn").textContent = t("passTurn");
       document.getElementById("clearBtn").textContent = t("clearBtn");
+
+      document.getElementById("chatTitle").textContent = t("chatTitle");
+      document.getElementById("chatInput").placeholder = t("chatPlaceholder");
+      document.getElementById("sendChatBtn").textContent = t("chatSend");
 
       updateAuthStatusUI();
       if (currentRoomData) {
@@ -902,12 +991,9 @@
           }
         }
         return { board, turn: "p1", winner: null };
-    }
+      }
 
-          if (game === "backgammon") {
-        // Punte 0..23:
-        // p1 (Bianco): muove 0 -> 23, casa finale = 18..23 (punte 19..24)
-        // p2 (Rosso): muove 23 -> 0, casa finale = 0..5 (punte 1..6)
+      if (game === "backgammon") {
         const points = Array(24).fill(0);
         points[0] = 2;
         points[11] = 5;
@@ -1088,13 +1174,72 @@
       if (data.game === "dama") renderDama();
       if (data.game === "backgammon") renderBackgammon();
       if (data.game === "sudoku") renderSudoku();
+
+      renderChat();
     }
 
     function escapeHtml(s) {
       return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
     }
 
-        /* ================= DAMA ================= */
+    /* ================= CHAT ================= */
+    async function sendChatMessage(event) {
+      event.preventDefault();
+      if (!currentRoomRef || !currentUser) return;
+      const input = document.getElementById("chatInput");
+      const text = input.value.trim();
+      if (!text) return;
+
+      const senderName =
+        (getMyRole() === "p1" && currentRoomData?.players?.p1?.name) ||
+        (getMyRole() === "p2" && currentRoomData?.players?.p2?.name) ||
+        getNickname();
+
+      input.value = "";
+      try {
+        await currentRoomRef.child("messages").push({
+          uid: currentUser.uid,
+          sender: senderName.slice(0, 24),
+          text: text.slice(0, 240),
+          createdAt: firebase.database.ServerValue.TIMESTAMP
+        });
+      } catch (err) {
+        setRoomMsg(t("chatSendError", { msg: err.message }));
+      }
+    }
+
+    function renderChat() {
+      const listEl = document.getElementById("chatMessages");
+      const rawMessages = currentRoomData?.messages;
+      if (!rawMessages || typeof rawMessages !== "object") {
+        listEl.innerHTML = `<div class="chat-empty">${escapeHtml(t("chatEmpty"))}</div>`;
+        return;
+      }
+
+      const items = Object.values(rawMessages)
+        .filter(m => m && typeof m.text === "string" && m.text.trim().length > 0)
+        .sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0))
+        .slice(-50);
+
+      if (items.length === 0) {
+        listEl.innerHTML = `<div class="chat-empty">${escapeHtml(t("chatEmpty"))}</div>`;
+        return;
+      }
+
+      const wasNearBottom = listEl.scrollHeight - listEl.scrollTop - listEl.clientHeight < 45;
+      listEl.innerHTML = items.map((m) => {
+        const isMine = currentUser && m.uid === currentUser.uid;
+        return `<div class="chat-msg ${isMine ? "mine" : "other"}">` +
+          `<span class="chat-author">${escapeHtml(m.sender || t("defaultPlayer"))}:</span>` +
+          `<span>${escapeHtml(m.text)}</span></div>`;
+      }).join("");
+
+      if (wasNearBottom) {
+        listEl.scrollTop = listEl.scrollHeight;
+      }
+    }
+
+    /* ================= DAMA ================= */
     function getValidCheckersMoves(board, turn) {
       const moves = [];
       const captures = [];
@@ -1214,31 +1359,9 @@
         selectedCheckers = [r, c];
         renderDama();
       }
-                                                }
-        /* ================= BACKGAMMON ================= */
-    // Orientazione visiva: ciascun giocatore vede la propria casa finale in basso a destra
-    // e le proprie pedine muoversi in senso antiorario:
-    // - Per p1: in alto da sinistra a destra punte 12..23 (13..24), in basso da sinistra a destra punte 11..0 (12..1)
-    //   (così la punta 24 è in alto a destra e 19..24 è a destra; per avere la casa 19..24 in basso a destra e senso antiorario:
-    //    in alto da sinistra a destra 11..0 (12..1), in basso da sinistra a destra 12..23 (13..24)!)
-    // Verifichiamo il senso antiorario con casa in basso a destra:
-    // Se in basso a destra c'è la casa finale (punte 19..24 per p1, cioè indici 18..23):
-    // - riga inferiore da sinistra a destra: 12..17 (punte 13..18) a sinistra, 18..23 (punte 19..24) a destra (23 in basso a destra).
-    // - salendo sul lato destro verso l'alto (senso antiorario): da 23 verso 12 -> riga superiore da destra a sinistra 12..23, cioè da sinistra a destra 23..12!
-    // - scendendo sul lato sinistro verso il basso (senso antiorario): da 11 verso 0 -> riga inferiore da sinistra a destra 0..11!
-    // Controlliamo: 0 (basso-sx) -> ... -> 11 (basso-centro) -> su a 12 (alto-centro) -> ... -> 23 (alto-dx) -> giù a 23 (basso-dx)!
-    // Più semplicemente: per p1:
-    //   topIndices = [23, 22, 21, 20, 19, 18, 17, 16, 15, 14, 13, 12] (da sx a dx: 24..13)
-    //   botIndices = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11] (da sx a dx: 1..12)
-    // Con questo layout, p1 parte in basso a sinistra (1..12) e sale verso la casa finale in alto/destra? No, per avere la casa finale (19..24) in BASSO A DESTRA e il movimento antiorario:
-    // Mettiamo in basso a destra la casa finale:
-    //   botIndices per p1 = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23] (punte 13..24, 24 in basso a destra!)
-    //   topIndices per p1 = [11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0] (punte 12..1 da sx a dx)
-    // Qui una pedina di p1 che va da 18 a 23 (verso l'uscita in basso a destra) si muove in basso verso destra.
-    // E per p2 (che ha casa finale 0..5, punte 1..6, e muove 23 -> 0):
-    //   botIndices per p2 = [11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0] (punte 12..1 da sx a dx, punta 1 in basso a destra!)
-    //   topIndices per p2 = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23] (punte 13..24 da sx a dx)
-    // Qui per p2 la punta 1 (uscita) è in basso a destra e le sue pedine scendono verso destra verso la punta 1!
+                  }
+
+  /* ================= BACKGAMMON ================= */
     function getBgLayout(viewerRole) {
       if (viewerRole === "p2") {
         return {
@@ -1383,7 +1506,6 @@
       const hasLegalMoves = isMyTurn && movesLeft.length > 0 && hasAnyBgLegalMove(st, role);
 
       document.getElementById("rollBtn").disabled = !(isMyTurn && movesLeft.length === 0);
-      // Può passare il turno solo se è il suo turno, ha dadi e NON ha mosse legali disponibili
       document.getElementById("passBgBtn").disabled = !(isMyTurn && movesLeft.length > 0 && !hasLegalMoves);
 
       const suggested = getBgSuggestedTargets(st, role);
@@ -1591,7 +1713,7 @@
       });
   }
 
-        /* ================= SUDOKU ================= */
+    /* ================= SUDOKU ================= */
     function getLocalizedDiff(diff) {
       if (diff === "facile") return t("diffEasy");
       if (diff === "difficile") return t("diffHard");
