@@ -14,6 +14,33 @@
     </style>
 </head>
 <body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col items-center justify-between p-4">
+<!-- Riquadro diagnostica temporaneo -->
+<div id="debug-console" style="position:fixed;bottom:0;left:0;right:0;max-height:35vh;overflow:auto;background:#020617;color:#38bdf8;font-size:11px;font-family:monospace;padding:8px;z-index:99999;border-top:2px solid #6366f1;">
+  <div>[DEBUG] Avvio diagnostica...</div>
+</div>
+<script>
+  (function() {
+    const box = document.getElementById('debug-console');
+    function writeLog(type, msg) {
+      const line = document.createElement('div');
+      line.style.color = type === 'ERR' ? '#f87171' : '#38bdf8';
+      line.textContent = '[' + type + '] ' + msg;
+      box.appendChild(line);
+    }
+    window.addEventListener('error', function(e) {
+      writeLog('ERR', e.message + ' (' + (e.filename || '') + ':' + e.lineno + ')');
+    });
+    window.addEventListener('unhandledrejection', function(e) {
+      writeLog('ERR', 'Promise rifiutata: ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
+    });
+    writeLog('LOG', 'Firebase SDK caricato: ' + (typeof firebase !== 'undefined'));
+    if (typeof firebase !== 'undefined') {
+      firebase.auth().onAuthStateChanged(function(user) {
+        writeLog('LOG', 'AuthStateChanged: ' + (user ? 'UID=' + user.uid : 'nessun utente'));
+      });
+    }
+  })();
+</script>
 
     <!-- Header -->
     <header class="w-full max-w-md flex justify-between items-center py-4">
