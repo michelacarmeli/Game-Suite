@@ -369,7 +369,8 @@
     /* SUDOKU */
     .sudoku-grid {
       display: grid;
-      grid-template-columns: repeat(9, 1fr);
+      grid-template-columns: repeat(9, minmax(0, 1fr));
+      grid-template-rows: repeat(9, minmax(0, 1fr));
       width: 100%;
       max-width: 420px;
       aspect-ratio: 1 / 1;
@@ -384,6 +385,11 @@
       justify-content: center;
       font-size: 1.15rem;
       font-weight: 700;
+      line-height: 1;
+      min-width: 0;
+      min-height: 0;
+      aspect-ratio: 1 / 1;
+      overflow: hidden;
       cursor: pointer;
       user-select: none;
     }
@@ -1313,7 +1319,7 @@
       return String(s).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
     }
 
-     /* ================= CHAT ================= */
+/* ================= CHAT ================= */
     async function sendChatMessage(event) {
       event.preventDefault();
       if (!currentRoomRef || !currentUser) return;
@@ -1505,7 +1511,7 @@
         selectedCheckers = [r, c];
         renderDama();
       }
-                    }
+            }
 
     /* ================= BACKGAMMON ================= */
     function getBgLayout(viewerRole) {
@@ -1868,9 +1874,9 @@
         turn: nextTurn,
         winner
       });
-  }
+    }
 
-    /* ================= SUDOKU ================= */
+    * ================= SUDOKU ================= */
     function getLocalizedDiff(diff) {
       if (diff === "facile") return t("diffEasy");
       if (diff === "difficile") return t("diffHard");
